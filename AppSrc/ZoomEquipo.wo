@@ -120,6 +120,10 @@ Object oZoomEquipo is a cWebView
         Get Server to hoDD
         Get GetNavigateData to NavigateData
         Get HasRecord of hoDD to bHasRecord
+        
+        WebSet pbEnabled of oequipoNombre to (not(bHasRecord))
+        
+        
 
         // let's hide all buttons and then Show the ones we want
         WebSet pbRender of oEditBtn to False

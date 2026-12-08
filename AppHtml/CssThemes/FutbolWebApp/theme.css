@@ -89,7 +89,7 @@
     --df-Tablet-FrmBorderBottomWidth: 2px;
 
     --df-CtrHeight: 40px;
-    --df-CtrTextColor: #ffffff;
+    --df-CtrTextColor: #142d24;
 
     --df-TxtFont: Lato, Arial, Helvetica, sans-serif;
     --df-TxtSize: 1rem;
@@ -429,7 +429,7 @@ div.WebCon_TopLabel.WebCon_FloatEnabled > label.WebCon_Float {
     padding: 0px 5px 2px;
     font-family: var(--df-DtaFont);
     font-size: var(--df-DtaSize);
-    color: var(--df-CtrTextColor);
+    color: #142d24 !important;
     /* font-size: 90%; */
     transition: padding 300ms ease-in-out;
 }

@@ -7,6 +7,7 @@ Use cWebPanel.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
+Use cWebCombo.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
@@ -65,7 +66,7 @@ Object oZoomEntrenador is a cWebView
             Set psLabel to "Apellido"
         End_Object 
 
-        Object oentrenadorNacionalidad is a cWebForm
+        Object oentrenadorNacionalidad is a cWebCombo
             Entry_Item entrenador.Nacionalidad
             Set piColumnSpan to 10
             Set piColumnIndex to 0
@@ -89,6 +90,19 @@ Object oZoomEntrenador is a cWebView
                 Send NavigatePath
             End_Procedure
         End_Object 
+        
+        Object oDespedirBtn is a cWebButton
+            Set psCaption to "Despedir"
+            Set piColumnSpan to 4
+            Set piColumnIndex to 0
+            
+            Procedure OnClick
+                Send Request_ClearBindingTable of oequipoID
+                Send Request_Save
+            End_Procedure
+                
+           
+        End_Object
     End_Object 
 
     Object oActionGroup is a cWebMenuGroup
@@ -132,7 +146,9 @@ Object oZoomEntrenador is a cWebView
                 Send RefreshRecord
             End_Procedure
 
-        End_Object 
+        End_Object
+        
+       
     End_Object 
 
     Procedure SetActionButtons
@@ -143,12 +159,17 @@ Object oZoomEntrenador is a cWebView
         Get Server to hoDD
         Get GetNavigateData to NavigateData
         Get HasRecord of hoDD to bHasRecord
+        
+        WebSet pbEnabled of oentrenadorNombre to (not(bHasRecord))
+        WebSet pbEnabled of oentrenadorApellido to (not(bHasRecord))
+        WebSet pbRender of oDespedirBtn to bHasRecord
 
         // let's hide all buttons and then Show the ones we want
         WebSet pbRender of oEditBtn to False
         WebSet pbRender of oSaveBtn to False
         WebSet pbRender of oCancelChangesBtn to False
         WebSet pbRender of oDeleteBtn to False
+         
 
         If (NavigateData.bReadOnly) Begin
             WebSet pbRender of oEditBtn to True
@@ -158,6 +179,7 @@ Object oZoomEntrenador is a cWebView
             WebSet pbRender of oCancelChangesBtn to True
             WebSet pbRender of oDeleteBtn to bHasRecord
         End
+        
     End_Procedure
 
     Procedure OnViewSaved Handle hoServer Boolean bChanged
