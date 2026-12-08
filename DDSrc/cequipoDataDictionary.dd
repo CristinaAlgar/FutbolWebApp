@@ -28,5 +28,19 @@ Class cequipoDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
 
     End_Procedure
+    
+    Procedure Backout
+        Forward Send Backout
+        Move (liga.Equipos - 1) to liga.Equipos
+    End_Procedure
+    Procedure Update
+        Forward Send Update
+        Move (liga.Equipos + 1) to liga.Equipos
+        
+        If (liga.Equipos > liga.EquiposMax) Begin
+            Send UserError "La liga seleccionada ha alcanzado el número máximo de equipos."
+        End
+        
+    End_Procedure
 
 End_Class
