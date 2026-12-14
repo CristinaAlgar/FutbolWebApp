@@ -1,0 +1,291 @@
+﻿// C:\DataFlex Projects\FutbolWebApp\AppSrc\SelectJugadorPosicion.wo
+// SelectJugadorPosicion
+//
+
+Use cWebView.pkg
+Use cWebList.pkg
+Use cWebMenuGroup.pkg
+Use cWebMenuItem.pkg
+Use cWebColumnButton.pkg
+Use cWebColumn.pkg
+Use cWebButton.pkg
+Use cWebDragDropHelper.pkg
+
+Use cligaDataDictionary.dd
+Use cequipoDataDictionary.dd
+Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
+
+Object oSelectJugadorPosicion is a cWebView
+    { WebProperty = True }
+    Property Integer piJugadorID 0
+    Set psCaption to "SelectJugadorPosicion"
+    Set peWebViewStyle to wvsDrilldown
+    Set peViewType to vtSelect
+    Set piColumnCount to 12
+    Set pbShowCaption to False
+    Set piMaxWidth to 1024
+
+    Object oliga_DD is a cligaDataDictionary
+    End_Object 
+
+    Object oequipo_DD is a cequipoDataDictionary
+        Set DDO_Server To oliga_DD
+    End_Object 
+
+    Object ojugador_DD is a cjugadorDataDictionary
+        Set DDO_Server To oequipo_DD
+    End_Object 
+
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object 
+    Object oposicionesTotales_DD is a cposicionDataDictionary
+    End_Object
+
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server To ojugador_DD
+        Set DDO_Server to oposicion_DD
+        Procedure OnConstrain
+            Integer iJugadorID
+            Forward Send OnConstrain
+            WebGet piJugadorID of oSelectJugadorPosicion to iJugadorID
+            Constrain jugadorposicion.JugadorID eq iJugadorID 
+        End_Procedure
+        
+    End_Object 
+
+    Set Main_DD To ojugadorposicion_DD
+    Set Server  to ojugadorposicion_DD
+    Procedure OnLoad
+            Forward Send OnLoad
+            Send Find of oposicionesTotales_DD FIRST_RECORD 1
+     End_Procedure
+
+
+    Object oPosicionesDisponibles is a cWebList
+        Set Server to oposicionesTotales_DD
+        Set piColumnSpan to 6
+        Set piColumnIndex to 0
+        Set psCSSClass to "MobileList"
+        Set pbFillHeight to True
+        Set pbShowHeader to True
+        Set piSortColumn to 0
+        
+        Object oPosicionNombre is a cWebColumn
+            Entry_Item posicion.Nombre
+            Set psCaption to "Posición"
+            Set piWidth to 250
+        End_Object
+    End_Object  
+    
+    Object oPosicionesAsignadas is a cWebList
+        Set Server to ojugadorposicion_DD
+        Set piColumnSpan to 6
+        Set piColumnIndex to 6
+        Set psCSSClass to "MobileList"
+        Set pbFillHeight to True
+        Set pbShowHeader to True
+        Set piSortColumn to 0
+        
+        Object oPosicionAsignadaNombre is a cWebColumn
+            Entry_Item posicion.Nombre
+            Set psCaption to "Posiciones del jugador"
+            Set piWidth to 250
+        End_Object
+        
+       
+    End_Object
+
+       Object oAnadirPosicion is a cWebButton
+        Set psCaption to "Añadir posición"
+        Set piColumnSpan to 6
+        Set piColumnIndex to 0
+        Procedure OnClick
+            Boolean bExiste
+            Boolean bEncontrado
+            Integer iJugadorID
+            Integer iPosicionID
+            //Obtener el jugador seleccionado
+            Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+            //Obtener la posición seleccionada de la lista izquierda
+            Get Field_Current_Value of oposicionesTotales_DD Field posicion.ID to iPosicionID
+            //Preparar el DDO de la tabla intermedia
+            Send Clear of ojugadorposicion_DD
+            //Comprobar si la asignación ya existe
+            Move iJugadorID to jugadorposicion.JugadorID
+            Move iPosicionID to jugadorposicion.PosicionID
+            Send Request_Find of ojugadorposicion_DD EQ jugadorposicion.File_Number 2
+            Move (Found) to bExiste
+            
+            If (bExiste) Begin
+                Send ShowInfoBox "Esta posición ya está asignada a este jugador"
+            End
+            Else Begin
+                //Cargar la posición en el DDO principal
+                //para que la clave foránea se asigne correctamente
+                Send Clear of oposicion_DD
+                Move iPosicionID to posicion.ID
+                
+                Send Request_Find of oposicion_DD EQ posicion.File_Number 1
+                Move (Found) to bEncontrado
+                
+                If (bEncontrado) Begin
+                    Send Request_Save of ojugadorposicion_DD
+                    Send RefreshListFromDD of oPosicionesAsignadas
+                    Send ShowInfoBox "Posición asignada correctamente"
+                End
+                Else Begin
+                    Send ShowInfoBox "No se ha podido localizar la posición seleccionada"
+                End
+            End
+            
+            
+        End_Procedure
+       End_Object
+       
+       Object oEliminarPosicion is a cWebButton
+        Set psCaption to "Eliminar posición"
+        Set piColumnSpan to 6
+        Set piColumnIndex to 6
+        
+        Procedure OnClick
+            Boolean bTieneRegistro
+            Get HasRecord of ojugadorposicion_DD to bTieneRegistro
+            If (bTieneRegistro) Begin
+                Send Request_Delete of ojugadorposicion_DD
+                Send RefreshListFromDD of oPosicionesAsignadas 
+                Send ShowInfoBox "Posición eliminada correctamente"
+            End
+            Else Begin
+                Send ShowInfoBox "Selecciona primero una posición de la lista"
+            End
+        End_Procedure
+       End_Object
+       
+       Object oDragDropHelper is a cWebDragDropHelper
+        Send RegisterDragSource oPosicionesDisponibles C_WebDragListRow
+        Send RegisterDropTarget oPosicionesAsignadas C_WebDropListRow
+        Send RegisterDragSource oPosicionesAsignadas C_WebDragListRow
+        Send RegisterDropTarget oPosicionesDisponibles C_WebDropListRow
+        Function PosicionFromSource Handle hoDragSource Returns RowID
+            If (IsObjectOfClass(hoDragSource, RefClass(cWebList))) Begin
+                tWebListDragData listDragData
+                Get DragData of hoDragSource to listDragData
+                Function_Return (DeserializeRowID(listDragData.data.sRowID))
+            End
+            Function_Return (NullRowID())
+        End_Function
+        Procedure OnDrop Handle hoDragSource Handle hoDropTarget WebDropPosition eDropPosition
+            RowID riPosicion
+            Integer iJugadorID
+            Integer iPosicionID
+            Boolean bEncontrado
+            Boolean bExiste
+            Boolean bTieneRegistro
+            
+            //Recuperar los datos de la fila arrastrada
+            Get PosicionFromSource hoDragSource to riPosicion
+            If (hoDragSource = oPosicionesAsignadas) Begin
+                Send FindByRowId of ojugadorposicion_DD jugadorposicion.File_Number riPosicion
+                Get HasRecord of ojugadorposicion_DD to bTieneRegistro
+                If (bTieneRegistro) Begin
+                    Send Request_Delete of ojugadorposicion_DD
+                    Send RefreshListFromDD of oPosicionesAsignadas
+                    Send ShowInfoBox "Posición eliminada correctamente"
+                End
+            End
+            Else Begin
+                //Buscar la posición arrastrada en la tabla posición
+                Move (FindByRowID(RefTable(posicion), riPosicion)) to bEncontrado
+                If (bEncontrado) Begin
+                    Move posicion.ID to iPosicionID
+                    Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+                    Send Clear of ojugadorposicion_DD
+                    Move iJugadorID to jugadorposicion.JugadorID
+                    Move iPosicionID to jugadorposicion.PosicionID
+                    Send Request_Find of ojugadorposicion_DD EQ jugadorposicion.File_Number 2
+                    Move (Found) to bExiste
+                    If (bExiste) Begin
+                        Send ShowInfoBox "Esta posición ya está asignada a este jugador"
+                    End
+                    Else Begin
+                        Send Clear of oposicion_DD
+                        Move iPosicionID to posicion.ID
+                        Send Request_Find of oposicion_DD EQ posicion.File_Number 1
+                        If (Found) Begin
+                            Send Request_Save of ojugadorposicion_DD
+                            Send RefreshListFromDD of oPosicionesAsignadas
+                            Send ShowInfoBox "Posición asignada correctamente"
+                        End
+                    End
+                End
+            End
+        End_Procedure
+       End_Object
+
+       
+
+    Object oActionGroup is a cWebMenuGroup
+
+        Object oSearch is a cWebMenuItem
+            Set psCSSClass to "WebPromptMenuItem"
+            Set psCaption to "Search"
+
+            Procedure OnClick
+                Send Search of oPosicionesDisponibles
+            End_Procedure
+
+        End_Object 
+
+        Object oNewButton is a cWebMenuItem
+            Set psCSSClass to "WebClearMenuItem"
+            Set psCaption to "New"
+
+// ToDo: Fill in the from-main Zoom view object name for navigate forward
+//            WebRegisterPath ntNavigateForward oZoomView
+
+            Procedure OnClick
+                Send NavigatePath
+            End_Procedure
+
+            Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
+                Move True to NavigateData.bNewRecord
+            End_Procedure
+
+        End_Object 
+    End_Object 
+    
+    Procedure OnNavigateForwardPreFindInit tWebNavigateData NavigateData Handle hoInvokingObject
+        String sJugadorID
+        Get NamedValueGet NavigateData.NamedValues "JugadorID" to sJugadorID
+        WebSet piJugadorID to (Integer(sJugadorID))
+    End_Procedure
+    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+        
+        WebSet pbRender of oNewButton to True
+        
+
+        Case Begin
+            Case (NavigateData.eNavigateType = nfFromParent)
+                // If from parent, this is a constrained drill down
+                Case Break
+
+            Case (NavigateData.eNavigateType = nfFromChild)
+                // If from child, this is a probably a parent lookup from a Zoom
+                Case Break
+
+            Case (NavigateData.eNavigateType = nfFromMain)
+                // If from main, this is a probably a main-file lookup from a Zoom
+              
+                Case Break
+
+            Case Else // must be nfUndefined
+                // This may be the start of a drilldown query or this may be used for some kind of custom query.
+
+        Case End
+
+    End_Procedure
+
+
+End_Object 
