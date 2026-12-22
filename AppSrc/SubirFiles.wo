@@ -1,0 +1,88 @@
+﻿Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebForm.pkg 
+Use cWebDragDropFileHelper.pkg
+Use cWebFileUploadButton.pkg
+
+Object oSubirFiles is a cWebView
+    Set piWidth to 700
+    Set psCaption to "Subir archivos"
+
+    // Your DDO structure will go here
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+        
+        Object oGrupoBlanco is a cWebGroup
+            Set psCaption to "Carpeta blanco"
+            Set piColumnSpan to 6
+           
+        End_Object
+        
+        Object oGrupoNegro is a cWebGroup
+            Set psCaption to "Carpeta negro"
+            Set piColumnSpan to 6
+        End_Object
+        
+        Object oSubirArchivoBlanco is a cWebFileUploadButton
+            Set psCaption to "Seleccionar archivo"
+            Set piColumnSpan to 6 
+                Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+                    String sDestino
+                    //Comprobamos que el archivo sea .txt
+                    If (Lowercase(Right(sFileName, 4)) <> ".txt") Begin
+                        Send ShowInfoBox of ghoWebApp "No es posible subir este archivo. Solo se permiten archivos .txt" "Archivo no válido"
+                        Function_Return ""
+                    End
+                  
+                    //Comprobamos que pese menos de 1 MB
+                    If (iBytes >= 1048576) Begin
+                        Send ShowInfoBox of ghoWebApp "No es posible subir este archivo. El tamaño máximo permitido es de 1 MB." "Archivo demasiado grande"
+                        Function_Return ""
+                    End
+                    //Establecemos la carpeta de destino
+                    Move "C:\DataFlex Projects\FutbolWebApp\Data\Uploads\blanco\" to sDestino
+                    //Añadimos el nombre del archivo
+                    Move (sDestino + sFileName) to sDestino
+                    Function_Return sDestino 
+                End_Function
+            End_Object
+        
+       
+        
+    End_Object 
+    
+    Object oDragDropHelper is a cWebDragDropFileHelper
+        Function OnFileDrop String sFileName BigInt iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+            String sDestino
+            //Comprobamos que el archivo sea .txt
+            If (Lowercase(Right(sFileName, 4)) <> ".txt") Begin
+                Send ShowInfoBox of ghoWebApp "No es posible subir este archivo. Solo se permiten archivos .txt" "Archivo no válido" 
+                Function_Return ""
+            End
+            //Comprobamos que pese menos de 1 MB
+            If (iBytes >= 1048576) Begin
+                Send ShowInfoBox of ghoWebApp "No es posible subir este archivo. El tamaño máximo permitido es de 1 MB" "Archivo demasiado grande"
+                Function_Return ""
+            End
+            //Determinamos la carpeta de destino.
+            If (hoDropTarget = oGrupoBlanco) Begin
+                Move "C:\DataFlex Projects\FutbolWebApp\Data\Uploads\blanco\" to sDestino
+            End
+            Else If (hoDropTarget = oGrupoNegro) Begin
+                Move "C:\DataFlex Projects\FutbolWebApp\Data\Uploads\negro\" to sDestino
+            End
+            //Añadimos el nombre del archivo a la ruta. 
+            Move (sDestino + sFileName) to sDestino
+            Function_Return sDestino 
+        End_Function
+       
+    End_Object
+    
+    Procedure OnLoad
+        Forward Send OnLoad
+        Send RegisterDropTarget of oDragDropHelper oGrupoBlanco C_WebDropOnControl
+        Send RegisterDropTarget of oDragDropHelper oGrupoNegro C_WebDropOnControl
+    End_Procedure
+
+End_Object
